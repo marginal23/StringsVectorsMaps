@@ -7,7 +7,6 @@
 
 #include <cctype>
 #include <iostream>
-#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -15,11 +14,11 @@
 using namespace std;
 
 int main() {
-  size_t maxTextLength = 200;
-  size_t maxKeyLength = 40;
-  int maxCount = 100;
-  int maxMagnitude = 1000;
-  int maxAsciiCode = 127;
+  constexpr size_t maxTextLength = 200;
+  constexpr size_t maxKeyLength = 40;
+  constexpr int maxCount = 100;
+  constexpr int minValue = -1000;
+  constexpr int maxValue = 1000;
   string partChoice;
 
   if (!getline(cin, partChoice)) {
@@ -28,6 +27,7 @@ int main() {
   }
 
   if (partChoice == "A") {
+    char symbol;
     string text;
     string lowerText;
 
@@ -36,14 +36,15 @@ int main() {
       return 1;
     }
     for (size_t symbolIndex = 0; symbolIndex < text.size(); ++symbolIndex) {
-      if (static_cast<unsigned char>(text[symbolIndex]) > maxAsciiCode) {
+      if (text[symbolIndex] < 0) {
         cout << "INVALID" << endl;
         return 1;
       }
     }
 
     for (size_t symbolIndex = 0; symbolIndex < text.size(); ++symbolIndex) {
-      lowerText += static_cast<char>(tolower(static_cast<unsigned char>(text[symbolIndex])));
+      symbol = tolower(text[symbolIndex]);
+      lowerText += symbol;
     }
 
     if (lowerText.empty()) {
@@ -62,7 +63,7 @@ int main() {
       return 1;
     }
     for (int elementIndex = 0; elementIndex < elementCount; ++elementIndex) {
-      if (!(cin >> value) || value < -maxMagnitude || value > maxMagnitude) {
+      if (!(cin >> value) || value < minValue || value > maxValue) {
         cout << "INVALID" << endl;
         return 1;
       }
@@ -90,129 +91,109 @@ int main() {
     int increment;
     string key;
     string queryKey;
-    vector<string> keyList;
-    vector<int> valueList;
+    string allKeys;
     map<string, int> dictionary;
-    bool isValid;
 
     if (!(cin >> pairCount) || pairCount < 0 || pairCount > maxCount) {
       cout << "INVALID" << endl;
       return 1;
     }
     for (int pairIndex = 0; pairIndex < pairCount; ++pairIndex) {
-      if (!(cin >> key >> value) || value < -maxMagnitude || value > maxMagnitude) {
+      if (!(cin >> key >> value) || key.size() > maxKeyLength || value < minValue || value > maxValue) {
         cout << "INVALID" << endl;
         return 1;
       }
-      keyList.push_back(key);
-      valueList.push_back(value);
+      dictionary[key] = value;
+      allKeys += key;
     }
-    if (!(cin >> queryKey >> increment) || increment < -maxMagnitude || increment > maxMagnitude) {
+    if (!(cin >> queryKey >> increment) || queryKey.size() > maxKeyLength || increment < minValue || increment > maxValue) {
       cout << "INVALID" << endl;
       return 1;
     }
-    // The query key follows the same rules, so it is checked together with the pair keys
-    keyList.push_back(queryKey);
-    isValid = true;
-    for (size_t keyIndex = 0; keyIndex < keyList.size(); ++keyIndex) {
-      if (keyList[keyIndex].size() > maxKeyLength) {
-        isValid = false;
-      }
-      for (size_t symbolIndex = 0; symbolIndex < keyList[keyIndex].size(); ++symbolIndex) {
-        if (static_cast<unsigned char>(keyList[keyIndex][symbolIndex]) > maxAsciiCode) {
-          isValid = false;
-        }
+    allKeys += queryKey;
+    for (size_t symbolIndex = 0; symbolIndex < allKeys.size(); ++symbolIndex) {
+      if (allKeys[symbolIndex] < 0) {
+        cout << "INVALID" << endl;
+        return 1;
       }
     }
-    if (!isValid) {
-      cout << "INVALID" << endl;
-      return 1;
-    }
 
-    // A repeated key keeps the last entered value
-    for (size_t pairIndex = 0; pairIndex < valueList.size(); ++pairIndex) {
-      dictionary[keyList[pairIndex]] = valueList[pairIndex];
-    }
-    // Operator [] creates a missing key with 0 before the increment is added
-    dictionary[queryKey] += increment;
+    // A missing key is created with 0
+    dictionary[queryKey] = dictionary[queryKey] + increment;
 
-    for (map<string, int>::const_iterator entry = dictionary.begin(); entry != dictionary.end(); ++entry) {
-      cout << entry->first << ' ' << entry->second << endl;
+    for (const auto& entry : dictionary) {
+      cout << entry.first << ' ' << entry.second << endl;
     }
   } else if (partChoice == "D") {
     int recordCount;
     int atCount;
-    size_t atPosition;
-    bool hasSpace;
-    bool isValid;
+    int spaceCount;
     string name;
     string email;
-    string field;
-    vector<string> fieldNames;
-    vector<map<string, string>> records;
-    vector<string> result;
+    string nameAndEmail;
+    map<string, string> record;
+    vector<map<string, string>> recordList;
+    vector<string> wrongEmailOwners;
 
     if (!(cin >> recordCount) || recordCount < 0 || recordCount > maxCount) {
       cout << "INVALID" << endl;
       return 1;
     }
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    // Skip the end of the line with the number
+    getline(cin, name);
     for (int recordIndex = 0; recordIndex < recordCount; ++recordIndex) {
       if (!getline(cin, name) || !getline(cin, email)) {
         cout << "INVALID" << endl;
         return 1;
       }
-      records.push_back({{"name", name}, {"email", email}});
+      record["name"] = name;
+      record["email"] = email;
+      recordList.push_back(record);
     }
-    fieldNames = {"name", "email"};
-    isValid = true;
-    for (size_t recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
-      for (size_t fieldIndex = 0; fieldIndex < fieldNames.size(); ++fieldIndex) {
-        if (records[recordIndex].find(fieldNames[fieldIndex]) == records[recordIndex].end()) {
-          isValid = false;
-        } else {
-          field = records[recordIndex].at(fieldNames[fieldIndex]);
-          if (field.empty() || field.size() > maxTextLength || field.front() == ' ' || field.back() == ' ') {
-            isValid = false;
-          }
-          for (size_t symbolIndex = 0; symbolIndex < field.size(); ++symbolIndex) {
-            if (static_cast<unsigned char>(field[symbolIndex]) > maxAsciiCode) {
-              isValid = false;
-            }
-          }
+
+    // All records are checked before processing, so there is no partial result
+    for (size_t recordIndex = 0; recordIndex < recordList.size(); ++recordIndex) {
+      name = recordList[recordIndex]["name"];
+      email = recordList[recordIndex]["email"];
+      if (name.empty() || name.size() > maxTextLength || email.empty() || email.size() > maxTextLength) {
+        cout << "INVALID" << endl;
+        return 1;
+      }
+      if (name.front() == ' ' || name.back() == ' ' || email.front() == ' ' || email.back() == ' ') {
+        cout << "INVALID" << endl;
+        return 1;
+      }
+      nameAndEmail = name + email;
+      for (size_t symbolIndex = 0; symbolIndex < nameAndEmail.size(); ++symbolIndex) {
+        if (nameAndEmail[symbolIndex] < 0) {
+          cout << "INVALID" << endl;
+          return 1;
         }
       }
     }
-    if (!isValid) {
-      cout << "INVALID" << endl;
-      return 1;
-    }
 
-    for (size_t recordIndex = 0; recordIndex < records.size(); ++recordIndex) {
-      email = records[recordIndex].at("email");
+    for (size_t recordIndex = 0; recordIndex < recordList.size(); ++recordIndex) {
+      email = recordList[recordIndex]["email"];
       atCount = 0;
-      atPosition = 0;
-      hasSpace = false;
+      spaceCount = 0;
       for (size_t symbolIndex = 0; symbolIndex < email.size(); ++symbolIndex) {
         if (email[symbolIndex] == '@') {
           ++atCount;
-          atPosition = symbolIndex;
         }
         if (email[symbolIndex] == ' ') {
-          hasSpace = true;
+          ++spaceCount;
         }
       }
-      // The @ needs at least one symbol on each side
-      if (atCount != 1 || atPosition == 0 || atPosition == email.size() - 1 || hasSpace) {
-        result.push_back(records[recordIndex].at("name"));
+      if (atCount != 1 || spaceCount > 0 || email.front() == '@' || email.back() == '@') {
+        wrongEmailOwners.push_back(recordList[recordIndex]["name"]);
       }
     }
 
-    if (result.empty()) {
+    if (wrongEmailOwners.empty()) {
       cout << "EMPTY" << endl;
     } else {
-      for (size_t resultIndex = 0; resultIndex < result.size(); ++resultIndex) {
-        cout << result[resultIndex] << endl;
+      for (size_t ownerIndex = 0; ownerIndex < wrongEmailOwners.size(); ++ownerIndex) {
+        cout << wrongEmailOwners[ownerIndex] << endl;
       }
     }
   } else {
